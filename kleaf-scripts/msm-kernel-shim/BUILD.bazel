@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# //msm-kernel compatibility package.
+#
+# The sm8750 techpack and oplus DDK modules still name the kernel package
+# "//msm-kernel" (the 6.6 kernel_platform layout). On 6.12 the QTI tree lives in
+# "//soc-repo", so forward everything they use instead of building the kernel twice.
+
+load("//build/kernel/kleaf:kernel.bzl", "ddk_headers")
+load("//soc-repo:target_variants.bzl", "get_all_la_variants")
+
+package(default_visibility = ["//visibility:public"])
+
+
+exports_files([
+    "soc_modules.bzl",
+    "target_variants.bzl",
+])
+
+# The 6.6 msm-kernel shipped the OnePlus soc/oplus, linux/msm_drm_notify.h, ...
+# headers in include/; on 6.12 they live in oplus_kernel_headers.
+ddk_headers(
+    name = "all_headers",
+    hdrs = [
+        # do not sort
+        "//soc-repo:all_headers",
+        "//vendor/oplus/kernel/oplus_kernel_headers",
+    ],
+)
+
+alias(
+    name = "all_headers_arm",
+    actual = ":all_headers",
+)
+
+[
+    alias(
+        name = "{}_{}".format(t, v),
+        actual = "//soc-repo:{}_{}_base_kernel".format(t, v),
+    )
+    for (t, v) in get_all_la_variants()
+]
