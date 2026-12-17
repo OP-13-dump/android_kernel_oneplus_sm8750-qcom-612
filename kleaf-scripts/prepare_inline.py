@@ -6,7 +6,7 @@ Kleaf copies these files into the soc-repo package (common_sources.bzl:
 COPY_FILES, copy_file() and the patch genrules). A Kbuild build of soc-repo
 as an external module tree needs them in place too, so this mirrors those
 rules: plain copies become relative symlinks into common, patched sources
-are written with patch(1). common_sources.bzl stays the single list.
+are written by apply_patch() (the Android build does not allow host patch). common_sources.bzl stays the single list.
 
 Usage: prepare_inline.py <soc-repo dir> <common dir>
 Run by soc-repo/Kbuild before Kbuild descends into the tree. Idempotent.
@@ -15,7 +15,6 @@ Prints the extra include directories (relative to soc-repo) on stdout.
 
 import os
 import re
-import subprocess
 import sys
 
 
@@ -53,6 +52,46 @@ def parse(bzl):
             diff = next(s for s in srcs if s.endswith(".diff"))
             patches.append((common[len("//common:"):], diff[1:], out.group(1)))
     return copy_files, copies, patches
+
+
+def apply_patch(src, diff, out):
+    """Apply a unified diff to src and write out, like `patch -o out -i diff src`.
+
+    The Android build does not allow host patch(1) (path interposer), so this
+    does it in Python: each hunk's context must match, near its line number.
+    """
+    lines = open(src).read().split("\n")
+    hunks, cur, left = [], None, (0, 0)
+    for line in open(diff).read().split("\n"):
+        if cur is not None and (left[0] or left[1]):
+            # an empty line inside a hunk is a blank context line whose
+            # leading space was stripped
+            kind, text = (line[:1], line[1:]) if line else (" ", "")
+            if kind in " -":
+                cur["old"].append(text)
+                left = (left[0] - 1, left[1])
+            if kind in " +":
+                cur["new"].append(text)
+                left = (left[0], left[1] - 1)
+            continue
+        m = re.match(r"^@@ -(\d+)(?:,(\d+))? \+\d+(?:,(\d+))? @@", line)
+        if m:
+            cur = {"start": int(m.group(1)) - 1, "old": [], "new": []}
+            left = (int(m.group(2) or 1), int(m.group(3) or 1))
+            hunks.append(cur)
+    offset = 0
+    for h in hunks:
+        want = h["start"] + offset
+        for delta in sorted(range(-len(lines), len(lines)), key=abs):
+            pos = want + delta
+            if 0 <= pos and lines[pos : pos + len(h["old"])] == h["old"]:
+                break
+        else:
+            raise SystemExit(f"{diff}: hunk at line {h['start'] + 1} does not apply to {src}")
+        lines[pos : pos + len(h["old"])] = h["new"]
+        offset = pos - h["start"] + len(h["new"]) - len(h["old"])
+    with open(out, "w") as f:
+        f.write("\n".join(lines))
 
 
 def header_dirs(soc):
@@ -117,10 +156,7 @@ def main():
             continue
         if os.path.lexists(out):
             os.unlink(out)
-        subprocess.run(
-            ["patch", "--quiet", "--follow-symlinks", "-o", out, "-i", diff, src],
-            check=True,
-        )
+        apply_patch(src, diff, out)
 
     print(" ".join(header_dirs(soc)))
 
