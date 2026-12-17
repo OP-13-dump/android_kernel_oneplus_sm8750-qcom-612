@@ -200,7 +200,10 @@ ddk_uapi_headers_cc_library(
 hermetic_genrule(
     name = "kconfig.msm.generated",
     srcs = glob(["**/Kconfig*"]),
-    outs = ["Kconfig.ext"],
+    # Not "Kconfig.ext": soc-repo/Kconfig.ext is the plain Kbuild (Lineage
+    # inline) entry point. The flattened file sources nothing, so its
+    # directory, which becomes KCONFIG_EXT_PREFIX, does not matter.
+    outs = ["kleaf/Kconfig.ext"],
     cmd = "KCONFIG_EXT_PREFIX=soc-repo/ $(location flatten_kconfig.sh) $(location Kconfig.msm) >$@",
     tools = ["flatten_kconfig.sh"],
 )

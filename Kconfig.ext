@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-2.0
+# Entry point for the ANDROID KCONFIG_EXT_PREFIX hook in common/Kconfig.
+source "$(KCONFIG_EXT_PREFIX)Kconfig.msm"
