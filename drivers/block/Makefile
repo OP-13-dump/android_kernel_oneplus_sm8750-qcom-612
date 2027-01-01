@@ -3,7 +3,8 @@
 ccflags-y += -I$(src)
 
 # Subdirectories
-obj-y += zram/
+# zram is built in-tree by GKI on 6.18
+# obj-y += zram/
 
 #obj-$(CONFIG_VIRTIO_BLK) += virtio_block.o
 #virtio_block-objs += virtio_blk.o
