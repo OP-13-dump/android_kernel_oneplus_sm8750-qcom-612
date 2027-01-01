@@ -3,7 +3,7 @@
 ccflags-y += -I$(src)
 
 obj-$(CONFIG_QTI_BCL_PMIC5) += bcl_pmic5.o
-bcl_pmic5-objs += qti_bcl_pmic5.o qti_bcl_stats.o
+bcl_pmic5-objs += qti_bcl_pmic5.o qti_bcl_stats.o oplus_bcl_pmic5.o
 
 obj-$(CONFIG_QTI_BCL_SOC_DRIVER) += bcl_soc.o
 
