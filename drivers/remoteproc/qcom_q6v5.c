@@ -122,7 +122,7 @@ static struct workqueue_struct *crash_report_workqueue = NULL;
 extern bool SKIP_GENERATE_RAMDUMP;
 unsigned int get_bkdr_hash(char *str, unsigned int len);
 void subsystem_schedule_crash_uevent_work(struct device *dev, const char *device_name, char *reason);
-static void __adsp_send_uevent(struct device *dev, char *reason);
+static void __maybe_unused __adsp_send_uevent(struct device *dev, char *reason);
 #endif
 
 #ifdef OPLUS_FEATURE_MODEM_MINIDUMP
@@ -179,7 +179,7 @@ static void __modem_send_uevent(struct device *dev, char *reason)
 	return;
 }
 
-static void __adsp_send_uevent(struct device *dev, char *reason)
+static void __maybe_unused __adsp_send_uevent(struct device *dev, char *reason)
 {
 	int ret_val;
 	char adsp_event[] = "ADSP_EVENT=adsp_crash";
